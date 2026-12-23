@@ -25,6 +25,9 @@ import {
   onClickOutside,
 } from '@baserow/modules/core/utils/dom'
 
+/** Margin kept between a context moved onto the screen and the viewport's edges when the caller names none. */
+const VIEWPORT_MARGIN = 8
+
 export default {
   name: 'Context',
   provide() {
@@ -467,19 +470,22 @@ export default {
       verticalOffset,
       horizontalOffset
     ) {
-      const { vertical: verticalAdjusted, horizontal: horizontalAdjusted } =
-        this.checkForEdges(
-          {
-            top: targetTop,
-            left: targetLeft,
-            bottom: targetBottom,
-            right: targetRight,
-          },
-          vertical,
-          horizontal,
-          verticalOffset,
-          horizontalOffset
-        )
+      const {
+        vertical: verticalAdjusted,
+        horizontal: horizontalAdjusted,
+        horizontalFits,
+      } = this.checkForEdges(
+        {
+          top: targetTop,
+          left: targetLeft,
+          bottom: targetBottom,
+          right: targetRight,
+        },
+        vertical,
+        horizontal,
+        verticalOffset,
+        horizontalOffset
+      )
 
       const positions = { top: null, right: null, bottom: null, left: null }
 
@@ -492,8 +498,10 @@ export default {
         positions.right = window.innerWidth - targetRight - horizontalOffset
       }
 
-      if (this.horizontalViewportMargin !== null) {
-        const margin = this.horizontalViewportMargin
+      // With `horizontalViewportMargin` set the context is clamped into the viewport; a context that fits on neither
+      // side of its target is moved there as well, instead of keeping part of it off-screen.
+      if (this.horizontalViewportMargin !== null || !horizontalFits) {
+        const margin = this.horizontalViewportMargin ?? VIEWPORT_MARGIN
         const availableWidth =
           window.innerWidth - this.$refs.contextEl.offsetWidth
         const left = positions.left ?? availableWidth - positions.right
@@ -538,7 +546,8 @@ export default {
      * menu will be placed. This might happen if the screen size would cause the context
      * to clip out of the screen if positioned in a certain position.
      *
-     * @returns {{horizontal: string, vertical: string}}
+     * @returns {{horizontal: string, vertical: string, horizontalFits: boolean}} `horizontalFits` is false when the
+     * context has room on neither side of the target.
      */
     checkForEdges(
       targetRect,
@@ -576,7 +585,7 @@ export default {
 
       // If forcePosition is true, don't adjust the position based on edges.
       if (this.forcePosition) {
-        return { vertical, horizontal }
+        return { vertical, horizontal, horizontalFits: true }
       }
 
       // If bottom, top, left or right doesn't fit, but their opposite does we switch to
@@ -597,7 +606,10 @@ export default {
         horizontal = 'left'
       }
 
-      return { vertical, horizontal }
+      // Whether the side the context ends up on has room for it; false when neither side does.
+      const horizontalFits = horizontal === 'left' ? canLeft : canRight
+
+      return { vertical, horizontal, horizontalFits }
     },
     getWindowScrollHeight() {
       return window?.scrollY || 0

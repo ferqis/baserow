@@ -139,4 +139,35 @@ describe('Context.vue', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('moves a menu that fits on neither side of its anchor onto the screen, and leaves one that fits where it is', () => {
+    vi.stubGlobal('innerWidth', 420)
+    vi.stubGlobal('scrollX', 0)
+    const wrapper = mount(Context)
+    try {
+      const menu = wrapper.vm.getTeleportedElement()
+      vi.spyOn(menu, 'offsetWidth', 'get').mockReturnValue(390)
+      vi.spyOn(menu, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(0, 0, 390, 200)
+      )
+      const anchor = document.createElement('button')
+      const anchorRect = vi.spyOn(anchor, 'getBoundingClientRect')
+
+      // A 390px menu next to an anchor at 318px has no room on either side of a 420px viewport, so it is moved onto
+      // the screen with the default 8px margin.
+      anchorRect.mockReturnValue(new DOMRect(318, 51, 10, 32))
+      expect(
+        wrapper.vm.calculatePositionElement(anchor, 'bottom', 'left', 10, 0)
+      ).toMatchObject({ left: 22, right: null })
+
+      // Next to an anchor that has room on its left, the position is not clamped.
+      anchorRect.mockReturnValue(new DOMRect(10, 51, 10, 32))
+      expect(
+        wrapper.vm.calculatePositionElement(anchor, 'bottom', 'left', 10, 0)
+      ).toMatchObject({ left: 10, right: null })
+    } finally {
+      wrapper.unmount()
+      vi.unstubAllGlobals()
+    }
+  })
 })
