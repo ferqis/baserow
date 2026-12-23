@@ -1,0 +1,9 @@
+{
+    "type": "bug",
+    "message": "Application Builder email and number inputs trim surrounding whitespace before validating and saving the value",
+    "issue_origin": "github",
+    "issue_number": 6792,
+    "domain": "application",
+    "bullet_points": [],
+    "created_at": "2026-12-23"
+}

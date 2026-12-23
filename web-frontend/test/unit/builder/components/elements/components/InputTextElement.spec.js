@@ -99,4 +99,71 @@ describe('InputTextElement', () => {
       }
     }
   )
+
+  const mountValidationInput = async (validationType, locale = 'en') => {
+    const page = reactive({ id: 1, elements: [] })
+    const builder = { id: 1, theme: { primary_color: '#ccc' }, pages: [page] }
+    const workspace = {}
+    const mode = 'public'
+    const element = {
+      id: 43,
+      type: 'input_text',
+      validation_type: validationType,
+      default_value: { formula: '' },
+      label: { formula: '' },
+      placeholder: { formula: '' },
+      required: false,
+      is_multiline: false,
+      rows: 1,
+      input_type: 'text',
+      page_id: page.id,
+      styles: {},
+    }
+
+    store.dispatch('element/forceCreate', { page, element })
+
+    return mountComponent({
+      locale,
+      props: { element },
+      provide: {
+        builder,
+        currentPage: page,
+        elementPage: page,
+        mode,
+        applicationContext: { builder, page, mode },
+        element,
+        workspace,
+      },
+    })
+  }
+
+  test.each([
+    ['email', ' user@example.com ', 'user@example.com', 'error.invalidEmail'],
+    ['integer', ' 123 ', '123', 'error.invalidNumber'],
+  ])(
+    'trims whitespace around a %s value before validating and saving it',
+    async (validationType, typed, trimmed, errorKey) => {
+      const wrapper = await mountValidationInput(validationType)
+      try {
+        const input = wrapper.get('input')
+        await input.setValue(typed)
+        await input.trigger('blur')
+        expect(input.element.value).toBe(trimmed)
+        expect(wrapper.text()).not.toContain(errorKey)
+      } finally {
+        wrapper.unmount()
+      }
+    }
+  )
+
+  test('keeps whitespace in a free text input', async () => {
+    const wrapper = await mountValidationInput('any')
+    try {
+      const input = wrapper.get('input')
+      await input.setValue('  hello  ')
+      expect(input.element.value).toBe('  hello  ')
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })
