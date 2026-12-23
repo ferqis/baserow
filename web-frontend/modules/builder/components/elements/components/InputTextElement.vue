@@ -54,10 +54,19 @@ export default {
         return this.internalValue
       },
       set(newValue) {
-        this.inputValue = this.fromInternalValue(newValue)
-        this.internalValue = newValue
+        const value = this.trimsWhitespace ? newValue.trim() : newValue
+        this.inputValue = this.fromInternalValue(value)
+        this.internalValue = value
         this.onFormElementEdit()
       },
+    },
+    /**
+     * Email and number values are trimmed, so that whitespace pasted or
+     * autofilled around them doesn't fail validation. Free text keeps its
+     * whitespace.
+     */
+    trimsWhitespace() {
+      return ['email', 'integer'].includes(this.element.validation_type)
     },
     localeLanguage() {
       return this.$i18n.locale
